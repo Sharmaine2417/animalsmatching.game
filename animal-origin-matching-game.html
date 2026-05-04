@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animal Origin Matching Game (Classroom Smart Board Version)</title>
+  <style>
+    :root {
+      --ink: #18202f;
+      --panel: rgba(255, 255, 255, 0.94);
+      --yellow: #ffd447;
+      --green: #31c26a;
+      --red: #ff5b57;
+      --blue: #3478f6;
+      --purple: #7b61ff;
+      --orange: #ff9f1c;
+      --shadow: 0 18px 38px rgba(22, 31, 51, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      font-family: "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(255, 212, 71, 0.42), transparent 26%),
+        radial-gradient(circle at 82% 10%, rgba(52, 120, 246, 0.30), transparent 25%),
+        linear-gradient(135deg, #87e7ff 0%, #f7fd80 48%, #ffb86c 100%);
+      overflow-x: hidden;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .top-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr)) repeat(4, minmax(132px, auto));
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      background: rgba(24, 32, 47, 0.90);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.20);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .stat {
+      min-height: 64px;
+      display: grid;
+      place-items: center;
+      padding: 8px 12px;
+      border: 3px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.13);
+      font-size: clamp(22px, 2.1vw, 34px);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .control {
+      min-height: 64px;
+      border: 0;
+      border-radius: 8px;
+      color: #172033;
+      font-size: clamp(18px, 1.7vw, 27px);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22);
+      transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+
+    .control:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+    }
+
+    .random { background: var(--yellow); }
+    .music { background: #a7f070; }
+    .ready { background: #53e6c3; }
+    .restart { background: #ff8aa1; }
+
+    .control:disabled,
+    .flag-card:disabled,
+    .animal-button:disabled {
+      cursor: not-allowed;
+      filter: grayscale(0.35) brightness(0.88);
+    }
+
+    main {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .message-board {
+      min-height: 88px;
+      display: grid;
+      place-items: center;
+      padding: 12px 18px;
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      text-align: center;
+      font-size: clamp(28px, 4vw, 56px);
+      font-weight: 900;
+      color: #172033;
+    }
+
+    .message-board.good {
+      background: #dcffd6;
+      color: #12612c;
+    }
+
+    .message-board.bad {
+      background: #fff0d0;
+      color: #9a3708;
+    }
+
+    .message-board.reveal {
+      background: #ffffff;
+      color: #193760;
+      line-height: 1.2;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.9fr) minmax(460px, 1.4fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .animal-zone,
+    .flags-zone {
+      min-height: 0;
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .animal-zone {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+    }
+
+    .zone-title {
+      margin: 0;
+      font-size: clamp(24px, 2.6vw, 42px);
+      text-align: center;
+      color: #24405d;
+    }
+
+    .animal-button {
+      width: 100%;
+      min-height: 430px;
+      border: 7px solid transparent;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: inset 0 0 0 3px #edf2ff, 0 12px 18px rgba(35, 53, 80, 0.14);
+      padding: 14px;
+      cursor: pointer;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 12px;
+      touch-action: manipulation;
+    }
+
+    .animal-button.selected {
+      border-color: var(--blue);
+      background: #eaf2ff;
+    }
+
+    .animal-button img {
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #f7fbff;
+    }
+
+    .animal-name {
+      display: block;
+      font-size: clamp(32px, 4vw, 58px);
+      font-weight: 900;
+      color: #111827;
+      line-height: 1.05;
+    }
+
+    .flags-zone {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 14px;
+    }
+
+    .flag-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
+      gap: 14px;
+    }
+
+    .flag-card {
+      min-height: 170px;
+      border: 5px solid #ffffff;
+      border-radius: 8px;
+      background: #fefefe;
+      box-shadow: 0 9px 0 rgba(38, 51, 77, 0.12), 0 14px 22px rgba(38, 51, 77, 0.14);
+      cursor: pointer;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      touch-action: manipulation;
+      transition: transform 120ms ease, border-color 120ms ease, background 120ms ease;
+    }
+
+    .flag-card:active {
+      transform: scale(0.98);
+    }
+
+    .flag-card.correct {
+      border-color: var(--green);
+      background: #e8fff0;
+    }
+
+    .flag-card.wrong {
+      border-color: var(--red);
+      background: #fff0f0;
+    }
+
+    .flag-card img {
+      width: 100%;
+      height: 92px;
+      object-fit: contain;
+      border-radius: 4px;
+      background: #eef2f7;
+      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .flag-name {
+      font-size: clamp(22px, 2.3vw, 36px);
+      font-weight: 900;
+      color: #18202f;
+      line-height: 1.05;
+      overflow-wrap: anywhere;
+    }
+
+    .pulse {
+      animation: pulse 800ms ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.025); }
+    }
+
+    @media (max-width: 980px) {
+      .top-bar {
+        grid-template-columns: repeat(2, minmax(150px, 1fr));
+      }
+
+      .game-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .animal-button {
+        min-height: 340px;
+      }
+
+      .flag-grid {
+        grid-template-columns: repeat(2, minmax(130px, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      main {
+        padding: 10px;
+      }
+
+      .top-bar {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+
+      .flag-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="top-bar" aria-label="Teacher control panel">
+      <div class="stat" id="scoreDisplay">Score: 0</div>
+      <div class="stat" id="timerDisplay">Time: 7</div>
+      <div class="stat" id="studentDisplay">Student: X</div>
+      <button class="control random" id="randomBtn" type="button">🎲 RANDOM</button>
+      <button class="control music" id="musicBtn" type="button">🎵 MUSIC ON</button>
+      <button class="control ready" id="readyBtn" type="button">READY</button>
+      <button class="control restart" id="restartBtn" type="button">RESTART</button>
+    </header>
+
+    <main>
+      <section class="message-board" id="messageBoard" aria-live="polite">Press READY to start</section>
+
+      <section class="game-grid" aria-label="Animal origin matching board">
+        <div class="animal-zone">
+          <h1 class="zone-title">Tap the animal</h1>
+          <button class="animal-button" id="animalButton" type="button" disabled>
+            <img id="animalImage" alt="Animal picture">
+            <span class="animal-name" id="animalName">Animal</span>
+          </button>
+        </div>
+
+        <div class="flags-zone">
+          <h2 class="zone-title">Tap the matching flag</h2>
+          <div class="flag-grid" id="flagGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const flagSvgs = {
+      "Australia": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#012169"/><g transform="scale(.5)"><path d="M0 0 120 72M120 0 0 72" stroke="#fff" stroke-width="18"/><path d="M0 0 120 72M120 0 0 72" stroke="#c8102e" stroke-width="10"/><path d="M60 0v72M0 36h120" stroke="#fff" stroke-width="30"/><path d="M60 0v72M0 36h120" stroke="#c8102e" stroke-width="18"/></g><g fill="#fff"><polygon points="75,125 82,145 103,145 86,157 93,177 75,165 57,177 64,157 47,145 68,145"/><polygon points="225,32 229,42 240,42 231,49 235,60 225,53 215,60 219,49 210,42 221,42"/><polygon points="250,82 254,92 265,92 256,99 260,110 250,103 240,110 244,99 235,92 246,92"/><polygon points="205,92 209,102 220,102 211,109 215,120 205,113 195,120 199,109 190,102 201,102"/><polygon points="232,132 236,142 247,142 238,149 242,160 232,153 222,160 226,149 217,142 228,142"/></g></svg>`,
+      "India": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="60" fill="#ff9933"/><rect y="60" width="300" height="60" fill="#fff"/><rect y="120" width="300" height="60" fill="#138808"/><circle cx="150" cy="90" r="24" fill="none" stroke="#000080" stroke-width="4"/><g stroke="#000080" stroke-width="2"><path d="M150 66v48M126 90h48M133 73l34 34M167 73l-34 34"/><path d="M150 66v48" transform="rotate(22.5 150 90)"/><path d="M150 66v48" transform="rotate(45 150 90)"/><path d="M150 66v48" transform="rotate(67.5 150 90)"/></g></svg>`,
+      "Africa": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#1f8a43"/><circle cx="150" cy="90" r="56" fill="#f8d34b"/><path d="M135 38c24 5 43 28 38 58-2 15-12 22-22 34-7 8-7 19-17 22-13 4-28-4-29-19-2-18 13-26 5-47-7-18 4-43 25-48z" fill="#2f241f"/><circle cx="150" cy="90" r="72" fill="none" stroke="#fff" stroke-width="7"/><text x="150" y="166" text-anchor="middle" font-family="Arial" font-size="20" font-weight="700" fill="#fff">AFRICA</text></svg>`,
+      "Taiwan": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#fe0000"/><rect width="150" height="90" fill="#000095"/><g transform="translate(75 45)"><g fill="#fff"><polygon points="0,-34 7,-12 29,-21 14,-3 34,7 12,7 21,29 3,14 -7,34 -7,12 -29,21 -14,3 -34,-7 -12,-7 -21,-29 -3,-14"/></g><circle r="18" fill="#000095"/><circle r="13" fill="#fff"/></g></svg>`,
+      "Brazil": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#009b3a"/><polygon points="150,20 275,90 150,160 25,90" fill="#ffdf00"/><circle cx="150" cy="90" r="48" fill="#002776"/><path d="M105 78c34-12 69-8 96 16" fill="none" stroke="#fff" stroke-width="8"/><text x="150" y="104" text-anchor="middle" font-family="Arial" font-size="15" font-weight="700" fill="#fff">BRASIL</text></svg>`,
+      "Saudi Arabia": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 180"><rect width="300" height="180" fill="#006c35"/><text x="150" y="76" text-anchor="middle" font-family="Arial" font-size="25" font-weight="700" fill="#fff">Saudi Arabia</text><rect x="82" y="117" width="120" height="8" rx="4" fill="#fff"/><path d="M203 116c18 0 25-9 31-18-2 19-14 29-31 29h-92v-11z" fill="#fff"/></svg>`
+    };
+
+    const countries = ["Australia", "India", "Africa", "Taiwan", "Brazil", "Saudi Arabia"];
+    const animals = [
+      { animal: "Kangaroo", country: "Australia", image: "kangaroo.jpg" },
+      { animal: "Koala", country: "Australia", image: "koala.jpg" },
+      { animal: "Elephant", country: "India", image: "elephant.jpg" },
+      { animal: "Tiger", country: "India", image: "tiger.jpg" },
+      { animal: "Lion", country: "Africa", image: "lion.jpg" },
+      { animal: "Giraffe", country: "Africa", image: "giraffe.jpg" },
+      { animal: "Rock Monkey", country: "Taiwan", image: "rock monkey.jpg" },
+      { animal: "Black Bear", country: "Taiwan", image: "black bear.jpg" },
+      { animal: "Capybara", country: "Brazil", image: "capy bara.jpg" },
+      { animal: "Camel", country: "Saudi Arabia", image: "camel.jpg" }
+    ];
+
+    const scoreDisplay = document.getElementById("scoreDisplay");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const studentDisplay = document.getElementById("studentDisplay");
+    const randomBtn = document.getElementById("randomBtn");
+    const musicBtn = document.getElementById("musicBtn");
+    const readyBtn = document.getElementById("readyBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const messageBoard = document.getElementById("messageBoard");
+    const animalButton = document.getElementById("animalButton");
+    const animalImage = document.getElementById("animalImage");
+    const animalName = document.getElementById("animalName");
+    const flagGrid = document.getElementById("flagGrid");
+
+    let score = 0;
+    let timeLeft = 7;
+    let student = "X";
+    let deck = [];
+    let currentAnimal = null;
+    let animalSelected = false;
+    let roundActive = false;
+    let readingPhase = false;
+    let timerId = null;
+    let deadline = 0;
+    let musicEnabled = true;
+    let audioContext = null;
+    let musicTimer = null;
+    let musicPlaying = false;
+
+    function flagDataUrl(country) {
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(flagSvgs[country]);
+    }
+
+    function shuffle(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function resetDeck() {
+      deck = shuffle(animals);
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.9;
+      utterance.pitch = 1.08;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function updateDisplays() {
+      scoreDisplay.textContent = `Score: ${score}`;
+      timerDisplay.textContent = `Time: ${timeLeft}`;
+      studentDisplay.textContent = `Student: ${student}`;
+      musicBtn.textContent = musicEnabled ? "🎵 MUSIC ON" : "🎵 MUSIC OFF";
+    }
+
+    function setMessage(text, className = "") {
+      messageBoard.className = `message-board ${className}`.trim();
+      messageBoard.innerHTML = text;
+    }
+
+    function renderFlags() {
+      flagGrid.innerHTML = "";
+      shuffle(countries).forEach((country) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "flag-card";
+        button.dataset.country = country;
+        button.disabled = true;
+        button.innerHTML = `
+          <img src="${flagDataUrl(country)}" alt="${country} flag">
+          <span class="flag-name">${country}</span>
+        `;
+        button.addEventListener("click", () => chooseFlag(button, country));
+        flagGrid.appendChild(button);
+      });
+    }
+
+    function setFlagButtons(enabled) {
+      document.querySelectorAll(".flag-card").forEach((button) => {
+        button.disabled = !enabled;
+      });
+    }
+
+    function clearFlagMarks() {
+      document.querySelectorAll(".flag-card").forEach((button) => {
+        button.classList.remove("correct", "wrong");
+      });
+    }
+
+    function setRoundInteraction(enabled) {
+      animalButton.disabled = !enabled;
+      setFlagButtons(enabled && animalSelected);
+    }
+
+    function nextAnimal() {
+      if (deck.length === 0) resetDeck();
+      return deck.pop();
+    }
+
+    function startRound() {
+      stopTimer();
+      readingPhase = false;
+      roundActive = true;
+      animalSelected = false;
+      currentAnimal = nextAnimal();
+      timeLeft = 7;
+      animalImage.src = currentAnimal.image;
+      animalImage.alt = currentAnimal.animal;
+      animalName.textContent = currentAnimal.animal;
+      animalButton.classList.remove("selected", "pulse");
+      clearFlagMarks();
+      renderFlags();
+      setMessage("Tap the animal, then tap the flag!");
+      readyBtn.disabled = true;
+      animalButton.disabled = false;
+      setFlagButtons(false);
+      updateDisplays();
+      startMusic();
+      startTimer();
+    }
+
+    function startTimer() {
+      stopTimer();
+      timeLeft = 7;
+      deadline = Date.now() + 7000;
+      updateDisplays();
+      timerId = window.setInterval(() => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (remaining !== timeLeft) {
+          timeLeft = remaining;
+          updateDisplays();
+        }
+        if (Date.now() >= deadline) {
+          timeLeft = 0;
+          updateDisplays();
+          revealAnswer(false, true);
+        }
+      }, 100);
+    }
+
+    function stopTimer() {
+      if (timerId) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function chooseFlag(button, country) {
+      if (!roundActive || readingPhase || !animalSelected) return;
+      clearFlagMarks();
+      if (country === currentAnimal.country) {
+        stopTimer();
+        score += 1;
+        button.classList.add("correct");
+        setMessage("Great job!", "good");
+        animalButton.disabled = true;
+        setFlagButtons(false);
+        updateDisplays();
+        window.setTimeout(() => revealAnswer(true, false), 650);
+      } else {
+        button.classList.add("wrong");
+        setMessage("Try again!", "bad");
+        startTimer();
+      }
+    }
+
+    function revealAnswer(wasCorrect, fromTimeout) {
+      if (!roundActive && !fromTimeout) return;
+      stopTimer();
+      pauseMusic();
+      roundActive = false;
+      readingPhase = true;
+      animalSelected = false;
+      animalButton.classList.remove("selected", "pulse");
+      animalButton.disabled = true;
+      setFlagButtons(false);
+      const correctFlag = document.querySelector(`.flag-card[data-country="${currentAnimal.country}"]`);
+      if (correctFlag) correctFlag.classList.add("correct");
+      const sentence = `This is a ${currentAnimal.animal}.<br>It is from ${currentAnimal.country}.`;
+      setMessage(sentence, "reveal");
+      speak(`This is a ${currentAnimal.animal}. It is from ${currentAnimal.country}.`);
+      window.setTimeout(() => {
+        readingPhase = false;
+        readyBtn.disabled = false;
+        setMessage("Press READY for next student");
+        speak("Next player");
+      }, 10000);
+    }
+
+    function createAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === "suspended") audioContext.resume();
+    }
+
+    function playTone(frequency, start, duration, type = "triangle", gainValue = 0.055) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(gainValue, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + duration + 0.03);
+    }
+
+    function scheduleMusicLoop() {
+      if (!musicPlaying || !musicEnabled || !audioContext) return;
+      const now = audioContext.currentTime;
+      const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
+      notes.forEach((note, index) => playTone(note, now + index * 0.22, 0.18));
+      musicTimer = window.setTimeout(scheduleMusicLoop, 1760);
+    }
+
+    function startMusic() {
+      if (!musicEnabled || readingPhase) return;
+      createAudioContext();
+      if (musicPlaying) return;
+      musicPlaying = true;
+      scheduleMusicLoop();
+    }
+
+    function pauseMusic() {
+      musicPlaying = false;
+      if (musicTimer) {
+        window.clearTimeout(musicTimer);
+        musicTimer = null;
+      }
+    }
+
+    randomBtn.addEventListener("click", () => {
+      student = Math.floor(Math.random() * 25) + 1;
+      updateDisplays();
+      speak(`Student ${student}`);
+    });
+
+    musicBtn.addEventListener("click", () => {
+      musicEnabled = !musicEnabled;
+      if (musicEnabled && roundActive && !readingPhase) {
+        startMusic();
+      } else {
+        pauseMusic();
+      }
+      updateDisplays();
+    });
+
+    readyBtn.addEventListener("click", startRound);
+
+    restartBtn.addEventListener("click", () => {
+      score = 0;
+      timeLeft = 7;
+      currentAnimal = null;
+      animalSelected = false;
+      roundActive = false;
+      readingPhase = false;
+      stopTimer();
+      pauseMusic();
+      resetDeck();
+      renderFlags();
+      animalImage.removeAttribute("src");
+      animalImage.alt = "Animal picture";
+      animalName.textContent = "Animal";
+      animalButton.classList.remove("selected", "pulse");
+      animalButton.disabled = true;
+      readyBtn.disabled = false;
+      setMessage("Press READY to start");
+      updateDisplays();
+    });
+
+    animalButton.addEventListener("click", () => {
+      if (!roundActive || readingPhase) return;
+      animalSelected = true;
+      animalButton.classList.add("selected", "pulse");
+      setFlagButtons(true);
+      setMessage("Now tap the matching flag!");
+    });
+
+    resetDeck();
+    renderFlags();
+    updateDisplays();
+  </script>
+</body>
+</html>
